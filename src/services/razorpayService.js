@@ -107,7 +107,8 @@ export const createRazorpayOrder = async ({ amount, bookingId, roomName, notes =
   return {
     order_id: data.order_id || data.id,
     amount: data.amount,
-    currency: data.currency || 'INR'
+    currency: data.currency || 'INR',
+    key_id: data.key_id || ''
   };
 };
 
@@ -165,13 +166,6 @@ export const initiateRazorpayPayment = async ({
     throw err;
   }
 
-  const razorpayKey = getRazorpayKey();
-  if (!razorpayKey) {
-    const err = new Error('Razorpay Key ID is not configured. Please check environment variables.');
-    onError?.(err);
-    throw err;
-  }
-
   // 1. Create official Razorpay Order ID on backend
   let orderData;
   try {
@@ -188,6 +182,14 @@ export const initiateRazorpayPayment = async ({
     console.error('Failed to create Razorpay backend order:', orderErr);
     onError?.(orderErr);
     throw orderErr;
+  }
+
+  // Prefer the public key_id returned by the order-creation endpoint so key and order_id always match
+  const razorpayKey = orderData.key_id || getRazorpayKey();
+  if (!razorpayKey) {
+    const err = new Error('Razorpay Key ID is not configured. Please check environment variables.');
+    onError?.(err);
+    throw err;
   }
 
   const options = {

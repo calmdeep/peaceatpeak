@@ -66,7 +66,8 @@ export default async function handler(req, res) {
       amount: order.amount,
       currency: order.currency,
       receipt: order.receipt,
-      status: order.status
+      status: order.status,
+      key_id: keyId
     });
   } catch (err) {
     console.error('Razorpay order creation error:', err);
