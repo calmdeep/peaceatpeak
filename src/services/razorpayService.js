@@ -27,18 +27,22 @@ export const loadRazorpayScript = () => {
  */
 export const getRazorpayKey = () => {
   const envKey = import.meta.env.VITE_RAZORPAY_KEY_ID;
-  if (envKey && envKey.trim().length > 5 && !envKey.includes('test_TaOSEVM4XdvO4g')) {
+  if (envKey && envKey.trim().length > 5 && !envKey.includes('YOUR_KEY_ID_HERE')) {
     return envKey.trim();
   }
 
   if (typeof window !== 'undefined') {
     const savedKey = localStorage.getItem('pap_razorpay_key');
-    if (savedKey && savedKey.trim().length > 5 && savedKey.startsWith('rzp_live_')) {
+    if (
+      savedKey &&
+      savedKey.trim().length > 5 &&
+      (savedKey.trim().startsWith('rzp_live_') || savedKey.trim().startsWith('rzp_test_'))
+    ) {
       return savedKey.trim();
     }
   }
 
-  return 'rzp_live_TaPbirgba3TKbe';
+  return '';
 };
 
 /**
@@ -89,7 +93,12 @@ export const createRazorpayOrder = async ({ amount, bookingId, roomName, notes =
     })
   });
 
-  const data = await res.json();
+  let data = {};
+  try {
+    data = await res.json();
+  } catch {
+    throw new Error(`Order creation failed with status ${res.status}. Ensure the backend API is running.`);
+  }
   if (!res.ok || !data.success) {
     const errorMsg = data.error || `Order creation failed with status ${res.status}`;
     throw new Error(errorMsg);
@@ -117,7 +126,12 @@ export const verifyRazorpayPayment = async ({ orderId, paymentId, signature }) =
     })
   });
 
-  const data = await res.json();
+  let data = {};
+  try {
+    data = await res.json();
+  } catch {
+    throw new Error(`Payment verification failed with status ${res.status}.`);
+  }
   if (!res.ok || !data.success) {
     const errorMsg = data.error || 'Payment signature verification failed. Possible tampering detected.';
     throw new Error(errorMsg);
@@ -217,7 +231,6 @@ export const initiateRazorpayPayment = async ({
         });
       } catch (verifyErr) {
         console.error('Razorpay signature verification failed:', verifyErr);
-        alert(`Payment Verification Warning: ${verifyErr.message || 'Signature mismatch'}. Payment not confirmed.`);
         onError?.(verifyErr);
       }
     },
@@ -238,7 +251,6 @@ export const initiateRazorpayPayment = async ({
     const errorDetails = response.error || {};
     const errMsg = errorDetails.description || errorDetails.reason || 'Payment could not be completed.';
     console.error('Razorpay payment.failed event:', errorDetails);
-    alert(`Payment Failed: ${errMsg}`);
     onError?.(new Error(errMsg));
   });
 

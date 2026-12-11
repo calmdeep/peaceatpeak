@@ -59,6 +59,7 @@ export default function BookingForm({ preselectedRoomId }) {
   const [paymentOption, setPaymentOption] = useState('full');
   const [isProcessingPayment, setIsProcessingPayment] = useState(false);
   const [paymentResult, setPaymentResult] = useState(null);
+  const [paymentError, setPaymentError] = useState('');
 
   const selectedRoom = rooms.find(r => r.id === formData.roomId) || rooms[0] || {};
   const currentInv = getRoomInventory
@@ -232,6 +233,7 @@ export default function BookingForm({ preselectedRoomId }) {
     }
 
     // Option 2 & 3: Razorpay Payment (Full or 50% Advance)
+    setPaymentError('');
     setIsProcessingPayment(true);
     try {
       await initiateRazorpayPayment({
@@ -243,6 +245,7 @@ export default function BookingForm({ preselectedRoomId }) {
         guestPhone: formData.phone,
         onSuccess: (paymentData) => {
           setIsProcessingPayment(false);
+          setPaymentError('');
           const bookingRecord = {
             id,
             guestName: formData.name,
@@ -272,15 +275,17 @@ export default function BookingForm({ preselectedRoomId }) {
         },
         onDismiss: () => {
           setIsProcessingPayment(false);
+          setPaymentError('Payment was cancelled. No amount was charged — you can retry whenever ready.');
         },
         onError: (err) => {
           setIsProcessingPayment(false);
+          setPaymentError(err?.message || 'Payment could not be completed. Please try again.');
         }
       });
     } catch (err) {
       console.error('Razorpay launch error', err);
       setIsProcessingPayment(false);
-      alert('Could not launch Razorpay: ' + (err.message || 'Please check your connection and try again.'));
+      setPaymentError(err?.message || 'Could not launch Razorpay. Please check your connection and try again.');
     }
   };
 
@@ -991,6 +996,13 @@ export default function BookingForm({ preselectedRoomId }) {
               <div className="p-3.5 rounded-md bg-red-50 border border-red-200 text-red-700 text-xs flex items-center gap-2">
                 <XCircle size={16} className="shrink-0 text-red-500" />
                 <span>All {currentInv.totalUnits} {selectedRoom.unitLabel || 'units'} of this sanctuary are <strong>Sold Out</strong> for your dates ({formData.checkIn} to {formData.checkOut}). Please choose another stay above.</span>
+              </div>
+            )}
+
+            {paymentError && (
+              <div role="alert" className="p-3.5 rounded-md bg-red-50 border border-red-200 text-red-700 text-xs flex items-center gap-2">
+                <XCircle size={16} className="shrink-0 text-red-500" />
+                <span>{paymentError}</span>
               </div>
             )}
 

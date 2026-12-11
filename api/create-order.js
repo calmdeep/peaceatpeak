@@ -35,7 +35,7 @@ export default async function handler(req, res) {
     const numericAmount = Number(amount);
 
     // Validate minimum amount: 100 paise (1 INR)
-    if (!numericAmount || isNaN(numericAmount) || numericAmount < 100) {
+    if (!Number.isFinite(numericAmount) || numericAmount < 100) {
       return res.status(400).json({
         success: false,
         error: 'Invalid amount. Minimum amount is 100 paise (1 INR).'
@@ -47,9 +47,12 @@ export default async function handler(req, res) {
       key_secret: keySecret
     });
 
+    const normalizedCurrency =
+      typeof currency === 'string' && currency.trim() ? currency.trim().toUpperCase() : 'INR';
+
     const orderOptions = {
       amount: Math.round(numericAmount),
-      currency: currency.toUpperCase(),
+      currency: normalizedCurrency,
       receipt: receipt || `rcpt_${Date.now()}`,
       notes: notes || {}
     };
@@ -68,7 +71,6 @@ export default async function handler(req, res) {
   } catch (err) {
     console.error('Razorpay order creation error:', err);
 
-    const statusCode = err.statusCode || (err.error && err.error.code === 'BAD_REQUEST_ERROR' ? 400 : 500);
     if (err.statusCode === 401 || (err.error && err.error.code === 'UNAUTHORIZED')) {
       return res.status(401).json({
         success: false,
@@ -76,7 +78,7 @@ export default async function handler(req, res) {
       });
     }
 
-    return res.status(statusCode).json({
+    return res.status(500).json({
       success: false,
       error: err.error?.description || err.message || 'Failed to create Razorpay order.'
     });
